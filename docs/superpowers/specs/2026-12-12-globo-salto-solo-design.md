@@ -4,7 +4,7 @@ Adenda a `2026-12-12-globo-al-aire-figuras-design.md`. Motivo: prueba en tableta
 
 ## Decisión (aprobada por Carlos)
 - **Tocar = saltar.** Cualquier toque en tu mitad hace saltar a tu monigote; la coordenada x del toque se ignora. Se mantiene el salto extra en el aire (no antes de 150 ms de vuelo).
-- **El monigote se mueve solo.** Si el globo está en su mitad, se desliza hacia él (velocidad máxima `V_SEGUIR`, sin pasarse); si el globo está en la otra mitad, vuelve al centro de la suya.
+- **El monigote se mueve solo.** Si el globo está en su mitad, se desliza hacia él (velocidad máxima `V_SEGUIR`, sin pasarse); si el globo está en la otra mitad, vuelve al centro de la suya; salvo que esté a menos de `MARGEN + RADIO_CUERPO` de la línea central: entonces espera en su borde junto a ella.
 - **Hay que saltar para golpear.** Un monigote en el suelo no golpea el globo (si no, el juego correría solo).
 - **Más fácil para 5-6 años:** globo más grande y lento, cuerpo más tolerante, rebote menos violento. Valores iniciales, a afinar con el niño.
 - Sin cambios: figura animada, ayuda hacia el compañero, puntuación, Torre a dos y Leñadores.

@@ -306,7 +306,7 @@ describe('globo y fin de partida', () => {
 
   it('sin entradas el globo cae, la partida termina y el puntaje es 0', () => {
     let e = nuevo();
-    // monigotes lejos del globo: se quitan del medio
+    // el globo cae en medio; el monigote parado bajo él no lo golpea
     e = { ...e, globo: { ...e.globo, x: A / 2, vx: 0 } };
     for (let i = 0; i < 600 && !motorGlobo.terminado(e); i++) e = motorGlobo.paso(e, DT, []);
     expect(motorGlobo.terminado(e)).toBe(true);

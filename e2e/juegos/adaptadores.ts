@@ -84,11 +84,11 @@ const ESPECIFICOS: Record<string, Adaptador> = {
         .poll(
           async () => {
             const h = (await page.locator('#tablero-juego').getAttribute('data-huella')) ?? '';
-            return h.split('|').map(p => p.split(':')[1]);
+            return h.split('|').map(p => p.split(':')[1] ?? '');
           },
           { intervals: [50] }
         )
-        .toEqual(expect.not.arrayContaining(['0.90']));
+        .toEqual([expect.not.stringMatching(/^0\.90$/), expect.not.stringMatching(/^0\.90$/)]);
     },
     huella: page =>
       page.evaluate(() => {
