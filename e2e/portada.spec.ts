@@ -54,11 +54,11 @@ test('el filtro "Para qué edad" filtra por edad y permite combinar varias edade
   await filtro5.click();
   await expect(filtro5).toHaveAttribute('aria-pressed', 'true');
   await expect(todosEdad).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator(TARJETAS)).toHaveCount(4);
+  await expect(page.locator(TARJETAS)).toHaveCount(5);
 
   await filtro7.click();
   await expect(filtro7).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator(TARJETAS)).toHaveCount(18);
+  await expect(page.locator(TARJETAS)).toHaveCount(19);
 
   await todosEdad.click();
   await expect(todosEdad).toHaveAttribute('aria-pressed', 'true');

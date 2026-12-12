@@ -3,6 +3,7 @@
 // bote lo empuja hacia la mitad del otro. Mundo normalizado: x e y en 0..1,
 // y = 1 es el suelo. Motor puro y determinista.
 
+import { crearAzar } from '../../lib/azar';
 import type { MotorSimultaneo } from '../../lib/sesionSimultanea';
 
 /** Unidades de mundo por segundo². Valores a afinar jugando con niños. */
@@ -24,23 +25,11 @@ export interface EstadoGlobo {
   puedeBotar: [boolean, boolean];
 }
 
-// mulberry32: RNG pequeño con semilla; solo se usa al crear la partida.
-function rng(semilla: number): () => number {
-  let a = semilla >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const mitadDe = (x: number): 1 | 2 => (x < 0.5 ? 1 : 2);
 
 export const motorGlobo: MotorSimultaneo<EstadoGlobo> = {
   crear(semilla) {
-    const azar = rng(semilla);
+    const azar = crearAzar(semilla);
     return {
       x: 0.3 + 0.4 * azar(),
       y: 0.35,

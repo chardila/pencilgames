@@ -41,8 +41,8 @@ describe('catalogo', () => {
     expect(textoEdad(9)).toBe('9+ años');
   });
 
-  it('hay 28 juegos', () => {
-    expect(juegos).toHaveLength(28);
+  it('hay 29 juegos', () => {
+    expect(juegos).toHaveLength(29);
   });
 
   it.each(juegos)('$slug declara duracion, edad y tipo válidos', ({ texto }) => {
