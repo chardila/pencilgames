@@ -13,20 +13,6 @@ npm test         # tests de los engines
 npm run build    # build de producción en dist/
 ```
 
-## Juegos cooperativos de tiempo real
-
-Además de los juegos por turnos hay juegos **cooperativos** (`tipo: cooperar`):
-dos niños juegan a la vez en la misma tableta, cada uno en su mitad de la
-pantalla. No tienen turnos ni modo solitario ni remoto. Diseño en
-`docs/superpowers/specs/2026-12-12-juegos-cooperativos-design.md`.
-
-Para añadir uno: un motor puro `MotorSimultaneo` en `src/games/<slug>/engine.ts`
-(`crear`, `paso`, `terminado`, `puntaje`, con tests), una función `dibujar` para
-el canvas, un `Board.astro` que envuelva `TableroCooperativo` y llame a
-`montarTableroCooperativo`, su `.md` con `tipo: cooperar` y `minJugadores: 2`, su
-miniatura en `IconoJuego.astro` y un adaptador e2e específico en
-`e2e/juegos/adaptadores.ts` (el genérico asume turnos).
-
 ## Pruebas e2e
 
 Playwright prueba el `dist` construido (Chromium, escritorio y móvil). En CI un
