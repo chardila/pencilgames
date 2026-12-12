@@ -122,17 +122,42 @@ describe('salto y movimiento', () => {
     }
   });
 
-  it('en el aire hay un salto extra y un tercer toque solo cambia el objetivo', () => {
-    let e = avanzar(nuevo(), 10, [toque(1, 0.2)]);
-    const vyAntes = e.jugadores[0].vy;
+  it('en el aire hay un salto extra (ya cayendo) y un tercer toque solo cambia el objetivo', () => {
+    let e = avanzar(nuevo(), 30, [toque(1, 0.2)]);
+    expect(e.jugadores[0].vy).toBeGreaterThan(0);
     e = avanzar(e, 1, [toque(1, 0.5)]);
     expect(e.jugadores[0].saltoExtraUsado).toBe(true);
-    expect(e.jugadores[0].vy).toBeLessThan(vyAntes + 0.2);
+    expect(e.jugadores[0].vy).toBeLessThan(-1);
     e = avanzar(e, 5);
     const vy3 = e.jugadores[0].vy;
     const e3 = avanzar(e, 1, [toque(1, 0.9)]);
     expect(e3.jugadores[0].vy).toBeCloseTo(vy3 + 3.5 * (DT / 1000), 5);
     expect(e3.jugadores[0].objetivoX).not.toBe(e.jugadores[0].objetivoX);
+  });
+
+  it('un tercer toque al lado contrario no teletransporta al monigote', () => {
+    let e = avanzar(nuevo(), 40, [toque(1, 1)]);
+    e = avanzar(e, 1, [toque(1, 0.95)]);
+    for (let i = 0; i < 40 && !e.jugadores[0].enSuelo; i++) {
+      const antes = e.jugadores[0].x;
+      e = motorGlobo.paso({ ...e, globo: { ...e.globo, y: 0.3, vy: 0 } }, DT, i === 0 ? [toque(1, 0)] : []);
+      expect(Math.abs(e.jugadores[0].x - antes)).toBeLessThanOrEqual(1.3 * (DT / 1000) + 1e-9);
+    }
+  });
+
+  it('dos toques casi a la vez no gastan el salto extra sin efecto', () => {
+    const e = avanzar(nuevo(), 1, [toque(1, 0.3), toque(1, 0.6)]);
+    expect(e.jugadores[0].saltoExtraUsado).toBe(false);
+    const alto = avanzar(nuevo(), 1, [toque(1)]);
+    expect(e.jugadores[0].vy).toBeCloseTo(alto.jugadores[0].vy, 5);
+  });
+
+  it('el punto tocado coincide con el dibujado: tocar encima del monigote salta en vertical', () => {
+    const p = { x: 0.1 };
+    const e = avanzar(armar({ x: 1.2, y: 0.3 }, p), 1, [toque(1, 0.1 / (A / 2))]);
+    expect(e.jugadores[0].objetivoX).toBeCloseTo(0.1, 5);
+    const e2 = avanzar(armar({ x: 0.4, y: 0.3 }, {}, { x: 1.3 }), 1, [toque(2, (1.3 - A / 2) / (A / 2))]);
+    expect(e2.jugadores[1].objetivoX).toBeCloseTo(1.3, 5);
   });
 
   it('un toque extra inmediato (subiendo) no reduce la velocidad de subida', () => {

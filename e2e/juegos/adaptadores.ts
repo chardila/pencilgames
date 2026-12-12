@@ -76,19 +76,28 @@ const ESPECIFICOS: Record<string, Adaptador> = {
   },
   'globo-al-aire': {
     async jugar(page) {
-      // El primer toque arranca la partida; los siguientes hacen saltar a cada monigote
-      // (al 15 % de su zona: el centro es la posición inicial y el salto no movería x).
+      // El primer toque arranca la partida (su salto va hacia el centro de la mitad, donde
+      // ya está el monigote: la x no cambia). Los siguientes, al 15 % de cada zona, deben
+      // mover a los DOS monigotes.
+      const huellaX = () => page.locator('#tablero-juego').getAttribute('data-huella');
       await page.locator('#zona-1').click();
-      const antes = await page.locator('#tablero-juego').getAttribute('data-huella');
+      const [x1, x2] = ((await huellaX()) ?? '|').split('|');
       for (const zona of ['#zona-1', '#zona-2']) {
         const caja = (await page.locator(zona).boundingBox())!;
         await page.locator(zona).click({ position: { x: caja.width * 0.15, y: caja.height * 0.5 } });
       }
       await expect
-        .poll(() => page.locator('#tablero-juego').getAttribute('data-huella'))
-        .not.toBe(antes);
+        .poll(async () => {
+          const [a, b] = ((await huellaX()) ?? '|').split('|');
+          return a !== x1 && b !== x2;
+        })
+        .toBe(true);
     },
-    huella: huellaCooperativa,
+    huella: page =>
+      page.evaluate(() => {
+        const t = document.getElementById('tablero-juego');
+        return `${t?.dataset.fase}|${document.getElementById('hud-puntaje')?.textContent}|${t?.dataset.huella}`;
+      }),
   },
   'agujero-negro': clicEn('.posicion-an'),
   'bridg-it': clicEn('button[data-slot]'),

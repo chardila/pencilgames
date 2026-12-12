@@ -16,6 +16,6 @@ import TableroCooperativo from '../../components/TableroCooperativo.astro';
     slug: 'globo-al-aire',
     motor: motorGlobo,
     dibujar: dibujarGlobo,
-    huella: e => e.jugadores.map(j => `${j.x.toFixed(2)},${j.y.toFixed(2)}`).join('|'),
+    huella: e => e.jugadores.map(j => j.x.toFixed(2)).join('|'),
   });
 </script>

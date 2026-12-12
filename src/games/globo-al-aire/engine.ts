@@ -98,7 +98,9 @@ function tiempoHastaSuelo(y: number, vy: number): number {
 
 function aplicarToque(p: Personaje, zona: 1 | 2, ancho: number, xRel: number): Personaje {
   const [lo, hi] = rango(ancho, zona);
-  const objetivoX = lo + clamp(xRel, 0, 1) * (hi - lo);
+  // El punto tocado es el punto del mundo (la mitad de pantalla = la mitad del mundo).
+  const rel = Number.isFinite(xRel) ? clamp(xRel, 0, 1) : 0.5;
+  const objetivoX = clamp((zona === 1 ? 0 : ancho / 2) + rel * (ancho / 2), lo, hi);
   if (p.enSuelo) {
     return {
       ...p,
@@ -109,18 +111,21 @@ function aplicarToque(p: Personaje, zona: 1 | 2, ancho: number, xRel: number): P
       saltoExtraUsado: false,
     };
   }
-  if (!p.saltoExtraUsado) {
-    const vy = Math.min(p.vy, -V_SALTO_EXTRA);
-    const resto = Math.max(0.2, tiempoHastaSuelo(p.y, vy));
-    return {
-      ...p,
-      objetivoX,
-      vy,
-      vx: clamp((objetivoX - p.x) / resto, -VX_MAX, VX_MAX),
-      saltoExtraUsado: true,
-    };
+  // El extra no se acepta en los primeros 150 ms del salto: un doble toque
+  // rápido solo reajusta el rumbo y no gasta el salto sin efecto.
+  const resto0 = Math.max(0.2, tiempoHastaSuelo(p.y, p.vy));
+  if (p.saltoExtraUsado || p.vy < -V_SALTO + G_PERSONAJE * 0.15) {
+    return { ...p, objetivoX, vx: clamp((objetivoX - p.x) / resto0, -VX_MAX, VX_MAX) };
   }
-  return { ...p, objetivoX };
+  const vy = Math.min(p.vy, -V_SALTO_EXTRA);
+  const resto = Math.max(0.2, tiempoHastaSuelo(p.y, vy));
+  return {
+    ...p,
+    objetivoX,
+    vy,
+    vx: clamp((objetivoX - p.x) / resto, -VX_MAX, VX_MAX),
+    saltoExtraUsado: true,
+  };
 }
 
 function moverPersonaje(p: Personaje, zona: 1 | 2, ancho: number, dt: number): Personaje {
@@ -136,7 +141,8 @@ function moverPersonaje(p: Personaje, zona: 1 | 2, ancho: number, dt: number): P
     const vy = n.vy + G_PERSONAJE * dt;
     let x = n.x + n.vx * dt;
     let vx = n.vx;
-    if (n.objetivoX !== null && Math.sign(n.objetivoX - x) !== Math.sign(vx) && vx !== 0) {
+    // Se encaja en el objetivo solo si se cruzó de verdad en este paso.
+    if (n.objetivoX !== null && vx !== 0 && (n.objetivoX - n.x) * (n.objetivoX - x) <= 0) {
       x = n.objetivoX;
       vx = 0;
     }
