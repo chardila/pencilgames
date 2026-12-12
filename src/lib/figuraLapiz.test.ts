@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcularPose, dibujarFigura, type EstadoFigura } from './figuraLapiz';
+import { calcularPose, dibujarFigura, type EstadoFigura, type Pose } from './figuraLapiz';
 
 const base: EstadoFigura = {
   enSuelo: true,
@@ -74,6 +74,65 @@ describe('calcularPose', () => {
   });
 });
 
+const puntos = (p: Pose) => [p.cabeza, p.cuello, p.cintura, p.rodillaI, p.pieI, p.rodillaD, p.pieD, p.codoI, p.manoI, p.codoD, p.manoD];
+const sinNaN = (p: Pose): boolean => puntos(p).every(q => Number.isFinite(q.x) && Number.isFinite(q.y));
+
+describe('acciones', () => {
+  it('hachazo: arriba al empezar, abajo y adelante al impactar, a media altura al recuperarse', () => {
+    const ini = calcularPose(base, 0, { tipo: 'hachazo', progreso: 0 });
+    expect(ini.manoD.y).toBeLessThan(ini.cabeza.y);
+    const imp = calcularPose(base, 0, { tipo: 'hachazo', progreso: 0.5 });
+    expect(imp.manoD.y).toBeGreaterThan(imp.cuello.y);
+    expect(imp.hacha!.filo.y).toBeGreaterThan(imp.hacha!.mango.y);
+    expect(imp.hacha!.filo.x).toBeGreaterThan(0);
+    const fin = calcularPose(base, 0, { tipo: 'hachazo', progreso: 1 });
+    expect(fin.manoD.y).toBeGreaterThan(ini.manoD.y);
+    expect(fin.manoD.y).toBeLessThan(imp.manoD.y);
+  });
+
+  it('hachazo: el mango sale de la mano, sin NaN, y mira -1 espeja el filo', () => {
+    for (let i = 0; i <= 10; i++) {
+      const p = calcularPose(base, 0, { tipo: 'hachazo', progreso: i / 10 });
+      expect(sinNaN(p)).toBe(true);
+      expect(Math.abs(p.hacha!.mango.x - p.manoD.x)).toBeLessThan(1e-9);
+      expect(Math.abs(p.hacha!.mango.y - p.manoD.y)).toBeLessThan(1e-9);
+    }
+    const d = calcularPose(base, 0, { tipo: 'hachazo', progreso: 0.5 });
+    const iz = calcularPose(con({ mira: -1 }), 0, { tipo: 'hachazo', progreso: 0.5 });
+    expect(iz.hacha!.filo.x).toBeCloseTo(-d.hacha!.filo.x, 5);
+  });
+
+  it('sin hachazo no hay hacha', () => {
+    expect(calcularPose(base, 0).hacha).toBeUndefined();
+    expect(calcularPose(base, 0, { tipo: 'tira', esfuerzo: 1 }).hacha).toBeUndefined();
+  });
+
+  it('tropieza: se echa hacia atrás, con las manos arriba y nada bajo el suelo', () => {
+    for (const mira of [1, -1] as const) {
+      const p = calcularPose(con({ mira }), 0, { tipo: 'tropieza', progreso: 0.3 });
+      expect(p.cuello.x * mira).toBeLessThan(p.cintura.x * mira);
+      expect(p.manoI.y).toBeLessThan(p.cuello.y);
+      expect(p.manoD.y).toBeLessThan(p.cuello.y);
+      expect(sinNaN(p)).toBe(true);
+      for (const q of puntos(p)) expect(q.y).toBeLessThanOrEqual(0);
+    }
+  });
+
+  it('tira: con esfuerzo las manos van sobre la cabeza y el cuerpo se inclina atrás más que sin él', () => {
+    const fuerte = calcularPose(base, 0, { tipo: 'tira', esfuerzo: 1 });
+    const flojo = calcularPose(base, 0, { tipo: 'tira', esfuerzo: 0 });
+    expect(fuerte.manoI.y).toBeLessThan(fuerte.cabeza.y);
+    expect(fuerte.manoD.y).toBeLessThan(fuerte.cabeza.y);
+    expect(fuerte.cuello.x - fuerte.cintura.x).toBeLessThan(flojo.cuello.x - flojo.cintura.x);
+    expect(sinNaN(fuerte)).toBe(true);
+    expect(sinNaN(calcularPose(base, 0, { tipo: 'tira', esfuerzo: 7 }))).toBe(true);
+  });
+
+  it('sin acción la pose es la de siempre', () => {
+    expect(calcularPose(base, 0.3, undefined)).toEqual(calcularPose(base, 0.3));
+  });
+});
+
 describe('dibujarFigura', () => {
   it('usa el color recibido y traza al menos una línea', () => {
     const colores: string[] = [];
@@ -100,5 +159,9 @@ describe('dibujarFigura', () => {
     dibujarFigura(ctx, calcularPose(base, 0), { x: 10, y: 10, escala: 100, color: 'rojo' });
     expect(colores).toContain('rojo');
     expect(trazos).toBeGreaterThan(0);
+    const sinHacha = trazos;
+    trazos = 0;
+    dibujarFigura(ctx, calcularPose(base, 0, { tipo: 'hachazo', progreso: 0.5 }), { x: 10, y: 10, escala: 100, color: 'rojo' });
+    expect(trazos).toBeGreaterThan(sinHacha);
   });
 });
