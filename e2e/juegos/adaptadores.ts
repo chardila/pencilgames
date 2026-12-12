@@ -76,22 +76,19 @@ const ESPECIFICOS: Record<string, Adaptador> = {
   },
   'globo-al-aire': {
     async jugar(page) {
-      // El primer toque arranca la partida (su salto va hacia el centro de la mitad, donde
-      // ya está el monigote: la x no cambia). Los siguientes, al 15 % de cada zona, deben
-      // mover a los DOS monigotes.
-      const huellaX = () => page.locator('#tablero-juego').getAttribute('data-huella');
+      // El primer toque arranca la partida y salta. Se pulsan las dos mitades seguidas (el
+      // globo cae en ≈1.6 s) y cada monigote debe despegar del suelo (y ≠ 0.90).
       await page.locator('#zona-1').click();
-      const [x1, x2] = ((await huellaX()) ?? '|').split('|');
-      for (const zona of ['#zona-1', '#zona-2']) {
-        const caja = (await page.locator(zona).boundingBox())!;
-        await page.locator(zona).click({ position: { x: caja.width * 0.15, y: caja.height * 0.5 } });
-      }
+      await page.locator('#zona-2').click();
       await expect
-        .poll(async () => {
-          const [a, b] = ((await huellaX()) ?? '|').split('|');
-          return a !== x1 && b !== x2;
-        })
-        .toBe(true);
+        .poll(
+          async () => {
+            const h = (await page.locator('#tablero-juego').getAttribute('data-huella')) ?? '';
+            return h.split('|').map(p => p.split(':')[1] ?? '');
+          },
+          { intervals: [50] }
+        )
+        .toEqual([expect.not.stringMatching(/^0\.90$/), expect.not.stringMatching(/^0\.90$/)]);
     },
     huella: page =>
       page.evaluate(() => {
