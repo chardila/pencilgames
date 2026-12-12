@@ -2,9 +2,11 @@
 interface Props {
   title: string;
   slug: string;
+  /** Juegos sin modo remoto (p. ej. los cooperativos): oculta el botón «por internet». */
+  sinRemoto?: boolean;
 }
 
-const { title, slug } = Astro.props;
+const { title, slug, sinRemoto = false } = Astro.props;
 ---
 
 <div
@@ -14,6 +16,7 @@ const { title, slug } = Astro.props;
   aria-modal="true"
   aria-labelledby="modal-instrucciones-titulo"
   data-slug={slug}
+  data-sin-remoto={sinRemoto ? 'true' : 'false'}
   hidden
 >
   <div class="modal-instrucciones__contenido">
@@ -28,7 +31,7 @@ const { title, slug } = Astro.props;
     <button type="button" id="modal-instrucciones-cerrar" class="modal-instrucciones__jugar">
       ¡Jugar!
     </button>
-    <button type="button" id="modal-instrucciones-remoto" class="modal-instrucciones__remoto">
+    <button type="button" id="modal-instrucciones-remoto" class="modal-instrucciones__remoto" hidden={sinRemoto}>
       🌐 Jugar por internet
     </button>
   </div>
@@ -147,7 +150,10 @@ const { title, slug } = Astro.props;
   // El deep-link ?sala=CODIGO (ModalJuegoRemoto) controla su propio arranque
   // y ya deja este modal oculto: no hay que decidir nada de reglas/modo aquí,
   // para no competir con esa lógica.
-  const enFlujoSala = !!new URLSearchParams(location.search).get('sala');
+  // Sin modo remoto (juegos cooperativos) no existe ModalJuegoRemoto que lo
+  // gestione: ignorarlo evita dejar la página en blanco con ?sala=X.
+  const sinRemoto = modal.dataset.sinRemoto === 'true';
+  const enFlujoSala = !sinRemoto && !!new URLSearchParams(location.search).get('sala');
 
   // El botón "por internet" no debe estar disponible mientras el deep-link
   // ?sala=CODIGO controla su propio arranque: como ese flujo nunca dispara

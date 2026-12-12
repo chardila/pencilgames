@@ -68,6 +68,11 @@ const cuadricula = (x0: number, y0: number, paso: number, n: number) => {
 };
 
 const ICONOS: Record<string, string> = {
+  'globo-al-aire':
+    `<ellipse cx="24" cy="18" rx="10" ry="12" fill="${AC}" fill-opacity=".55"/>` +
+    `<path d="M22 30L26 30L24 33Z" fill="currentColor"/>` +
+    `<path d="M24 33C20 37 28 40 24 44" stroke-width="1.8"/>` +
+    punto(8, 40, P1, 4) + punto(40, 40, P2, 4),
   'agujero-negro':
     `<circle cx="24" cy="24" r="13" stroke-dasharray="3 4.5"/>` +
     `<circle cx="24" cy="24" r="6.5" fill="currentColor"/>` +

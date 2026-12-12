@@ -3,7 +3,7 @@
 // fuente para que no se desincronicen.
 
 export const DURACIONES = ['rapido', 'medio', 'largo'] as const;
-export const TIPOS = ['conectar', 'bloquear', 'capturar', 'dibujar', 'adivinar'] as const;
+export const TIPOS = ['conectar', 'bloquear', 'capturar', 'dibujar', 'adivinar', 'cooperar'] as const;
 export const EDADES = [5, 7, 9] as const;
 
 export type Duracion = (typeof DURACIONES)[number];
@@ -27,6 +27,7 @@ export const TIPO_INFO: Record<Tipo, Etiqueta> = {
   capturar: { icono: '🎯', texto: 'Capturar' },
   dibujar: { icono: '✏️', texto: 'Dibujar' },
   adivinar: { icono: '🔍', texto: 'Adivinar' },
+  cooperar: { icono: '🤝', texto: 'Cooperar' },
 };
 
 export const ICONO_EDAD = '🧒';
