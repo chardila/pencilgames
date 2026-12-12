@@ -31,10 +31,24 @@ function filtros(parcial: {
   };
 }
 
+const globo: JuegoFiltrable = {
+  nombre: 'Globo al aire',
+  descripcion: 'Mantengan el globo en el aire entre los dos.',
+  duracion: 'rapido',
+  tipo: 'cooperar',
+  edad: 5,
+};
+
 describe('coincide', () => {
   it('sin filtros deja pasar todo', () => {
     expect(coincide(hex, filtros({}))).toBe(true);
     expect(coincide(nim, filtros({}))).toBe(true);
+  });
+
+  it('filtrar por cooperar deja solo los cooperativos', () => {
+    const f = filtros({ tipos: ['cooperar'] });
+    expect(coincide(globo, f)).toBe(true);
+    expect(coincide(nim, f)).toBe(false);
   });
 
   it('filtrar por rápido deja solo los rápidos', () => {

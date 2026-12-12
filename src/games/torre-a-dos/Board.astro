@@ -1,0 +1,20 @@
+---
+import TableroCooperativo from '../../components/TableroCooperativo.astro';
+---
+
+<TableroCooperativo
+  etiquetaZona1="Mitad izquierda: mantén el dedo para guiar la caja de la grúa"
+  etiquetaZona2="Mitad derecha: toca para soltar la caja"
+/>
+
+<script>
+  import { montarTableroCooperativo } from '../../lib/tableroCooperativo';
+  import { dibujarTorre } from './dibujo';
+  import { motorTorre } from './engine';
+
+  montarTableroCooperativo({
+    slug: 'torre-a-dos',
+    motor: motorTorre,
+    dibujar: dibujarTorre,
+  });
+</script>

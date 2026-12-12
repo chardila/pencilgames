@@ -27,6 +27,13 @@ function generico(slug: string): Adaptador {
 
 const huellaDelTablero = (page: Page) => page.locator('#tablero-juego').innerHTML();
 
+/** Fase de la partida y puntaje: cambia en cuanto un niño toca su mitad. */
+const huellaCooperativa = (page: Page) =>
+  page.evaluate(
+    () =>
+      `${document.getElementById('tablero-juego')?.dataset.fase}|${document.getElementById('hud-puntaje')?.textContent}`,
+  );
+
 /** Adaptador que hace clic en el primer elemento que coincide con `selector`. */
 function clicEn(
   selector: string,
@@ -44,6 +51,36 @@ function clicEn(
 
 // Juegos cuyo marcado no cubre el adaptador genérico.
 const ESPECIFICOS: Record<string, Adaptador> = {
+  // Cooperativos de tiempo real: tocan las dos mitades; cambian la fase (y el puntaje).
+  // Torre a dos: el niño 1 sujeta y arrastra la caja, el niño 2 la suelta.
+  'torre-a-dos': {
+    async jugar(page) {
+      const zona = await page.locator('#zona-1').boundingBox();
+      if (!zona) throw new Error('torre-a-dos sin #zona-1');
+      const y = zona.y + zona.height / 2;
+      await page.mouse.move(zona.x + zona.width * 0.3, y);
+      await page.mouse.down();
+      await page.mouse.move(zona.x + zona.width * 0.7, y, { steps: 4 });
+      await page.mouse.up();
+      await page.locator('#zona-2').click();
+    },
+    huella: huellaCooperativa,
+  },
+  // Leñadores: cada niño da un hachazo en su mitad.
+  lenadores: {
+    async jugar(page) {
+      await page.locator('#zona-1').click();
+      await page.locator('#zona-2').click();
+    },
+    huella: huellaCooperativa,
+  },
+  'globo-al-aire': {
+    async jugar(page) {
+      await page.locator('#zona-1').click();
+      await page.locator('#zona-2').click();
+    },
+    huella: huellaCooperativa,
+  },
   'agujero-negro': clicEn('.posicion-an'),
   'bridg-it': clicEn('button[data-slot]'),
   'puntos-y-cajas': clicEn('button[data-tipo]'),

@@ -41,8 +41,8 @@ describe('catalogo', () => {
     expect(textoEdad(9)).toBe('9+ años');
   });
 
-  it('hay 27 juegos', () => {
-    expect(juegos).toHaveLength(27);
+  it('hay 30 juegos', () => {
+    expect(juegos).toHaveLength(30);
   });
 
   it.each(juegos)('$slug declara duracion, edad y tipo válidos', ({ texto }) => {
@@ -63,9 +63,18 @@ describe('catalogo', () => {
     }
   });
 
-  it('los 27 juegos declaran minJugadores: 1', () => {
-    for (const j of juegos) {
+  it('los juegos por turnos declaran minJugadores: 1 (admiten modo solitario)', () => {
+    for (const j of juegos.filter(j => campo(j.texto, 'tipo') !== 'cooperar')) {
       expect(campo(j.texto, 'minJugadores'), `${j.slug} debe declarar minJugadores: 1`).toBe('1');
+    }
+  });
+
+  it('los juegos cooperar declaran minJugadores: 2 y maxJugadores: 2', () => {
+    const cooperativos = juegos.filter(j => campo(j.texto, 'tipo') === 'cooperar');
+    expect(cooperativos.length).toBeGreaterThan(0);
+    for (const j of cooperativos) {
+      expect(campo(j.texto, 'minJugadores'), `${j.slug} minJugadores`).toBe('2');
+      expect(campo(j.texto, 'maxJugadores'), `${j.slug} maxJugadores`).toBe('2');
     }
   });
 });
