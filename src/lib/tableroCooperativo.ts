@@ -31,6 +31,8 @@ export interface ConfigTableroCooperativo<E> {
   slug: string;
   motor: MotorSimultaneo<E>;
   dibujar(ctx: CanvasRenderingContext2D, e: E, g: Geometria, c: Colores): void;
+  /** Solo para pruebas e2e: se escribe en `data-huella` en cada pintado. */
+  huella?(e: E): string;
 }
 
 export function mensajeDeCierre(r: { puntaje: number; record: number; esNuevo: boolean }): {
@@ -97,6 +99,10 @@ export function montarTableroCooperativo<E>(config: ConfigTableroCooperativo<E>)
       const puntaje = config.motor.puntaje(e);
       if (info.fase === 'jugando' && puntaje > puntajePrevio) emitirSenal('toque');
       puntajePrevio = puntaje;
+      if (config.huella) {
+        const h = config.huella(e);
+        if (tablero.dataset.huella !== h) tablero.dataset.huella = h;
+      }
       hudPuntaje.textContent = String(puntaje);
       hudRecord.textContent = String(info.record);
       repintar();

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 export interface Adaptador {
   /** Hace una jugada legal en la partida recién arrancada. */
@@ -76,8 +76,17 @@ const ESPECIFICOS: Record<string, Adaptador> = {
   },
   'globo-al-aire': {
     async jugar(page) {
+      // El primer toque arranca la partida; los siguientes hacen saltar a cada monigote
+      // (al 15 % de su zona: el centro es la posición inicial y el salto no movería x).
       await page.locator('#zona-1').click();
-      await page.locator('#zona-2').click();
+      const antes = await page.locator('#tablero-juego').getAttribute('data-huella');
+      for (const zona of ['#zona-1', '#zona-2']) {
+        const caja = (await page.locator(zona).boundingBox())!;
+        await page.locator(zona).click({ position: { x: caja.width * 0.15, y: caja.height * 0.5 } });
+      }
+      await expect
+        .poll(() => page.locator('#tablero-juego').getAttribute('data-huella'))
+        .not.toBe(antes);
     },
     huella: huellaCooperativa,
   },
