@@ -3,8 +3,8 @@ import TableroCooperativo from '../../components/TableroCooperativo.astro';
 ---
 
 <TableroCooperativo
-  etiquetaZona1="Mitad izquierda: toca para dar un golpe al globo"
-  etiquetaZona2="Mitad derecha: toca para dar un golpe al globo"
+  etiquetaZona1="Mitad izquierda: toca para que tu monigote salte ahí"
+  etiquetaZona2="Mitad derecha: toca para que tu monigote salte ahí"
 />
 
 <script>
@@ -16,5 +16,6 @@ import TableroCooperativo from '../../components/TableroCooperativo.astro';
     slug: 'globo-al-aire',
     motor: motorGlobo,
     dibujar: dibujarGlobo,
+    huella: e => e.jugadores.map(j => j.x.toFixed(2)).join('|'),
   });
 </script>
