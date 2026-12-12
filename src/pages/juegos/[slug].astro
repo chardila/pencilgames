@@ -35,9 +35,6 @@ import KropkiBoard from '../../games/kropki/Board.astro';
 import WalkingDotsBoard from '../../games/walking-dots/Board.astro';
 import WildCatsBoard from '../../games/wild-cats/Board.astro';
 import YBoard from '../../games/y/Board.astro';
-import GloboAlAireBoard from '../../games/globo-al-aire/Board.astro';
-import TorreADosBoard from '../../games/torre-a-dos/Board.astro';
-import LenadoresBoard from '../../games/lenadores/Board.astro';
 
 const BOARDS = {
   'tres-en-raya': TresEnRayaBoard,
@@ -67,9 +64,6 @@ const BOARDS = {
   'gatos-salvajes': WildCatsBoard,
   kropki: KropkiBoard,
   'orden-y-caos': OrdenCaosBoard,
-  'globo-al-aire': GloboAlAireBoard,
-  'torre-a-dos': TorreADosBoard,
-  lenadores: LenadoresBoard,
 } as const;
 
 export async function getStaticPaths() {
@@ -84,37 +78,26 @@ const { juego } = Astro.props;
 const { Content } = await render(juego);
 const Board = BOARDS[juego.id as keyof typeof BOARDS];
 const soportaSolo = juego.data.minJugadores === 1;
-// Juegos cooperativos de tiempo real (sesión simultánea): sin turnos, sin
-// solitario ni remoto, así que se saltan los modales de modo y de nombres.
-const cooperativo = juego.data.tipo === 'cooperar';
 ---
 
 <BaseLayout title={juego.data.title}>
   <header class="cabecera-juego">
     <a href="/" class="cabecera-juego__volver">← Juegos</a>
     <h1 class="cabecera-juego__titulo">{juego.data.title}</h1>
-    {!cooperativo && <AccionesCabecera soportaSolo={soportaSolo} />}
+    <AccionesCabecera soportaSolo={soportaSolo} />
   </header>
-  <ModalInstrucciones title={juego.data.title} slug={juego.id} sinRemoto={cooperativo}>
+  <ModalInstrucciones title={juego.data.title} slug={juego.id}>
     <Content />
   </ModalInstrucciones>
-  {!cooperativo && <ModalModoJuego soportaSolo={soportaSolo} />}
-  {!cooperativo && <ModalJuegoRemoto />}
-  {!cooperativo && <ModalJugadores />}
-  {!cooperativo && <ModalContinuarPartida slug={juego.id} />}
-  {!cooperativo && soportaSolo && <ModalOpcionesSolo />}
-  <div id="contenedor-tablero" data-slug={juego.id} data-cooperativo={cooperativo ? '' : undefined} hidden>
+  <ModalModoJuego soportaSolo={soportaSolo} />
+  <ModalJuegoRemoto />
+  <ModalJugadores />
+  <ModalContinuarPartida slug={juego.id} />
+  {soportaSolo && <ModalOpcionesSolo />}
+  <div id="contenedor-tablero" data-slug={juego.id} hidden>
     <Board />
   </div>
 </BaseLayout>
-
-<style is:global>
-  /* Un niño no debe tapar la esquina de su zona ni abrir las reglas a mitad de
-     partida: el «?» solo aparece en inicio, pausa y fin. */
-  :root[data-fase-coop='jugando'] #modal-instrucciones-abrir {
-    display: none;
-  }
-</style>
 
 <style>
   .cabecera-juego {
@@ -157,63 +140,55 @@ const cooperativo = juego.data.tipo === 'cooperar';
 
   const contenedorTablero = document.getElementById('contenedor-tablero')!;
   registrarReciente(contenedorTablero.dataset.slug!);
+  const botonCambiarNombres = document.getElementById('modal-jugadores-abrir')!;
+  const botonPorInternet = document.getElementById('boton-jugar-por-internet')!;
+  const botonJugarSolo = document.getElementById('boton-jugar-solo');
+  const botonDificultadSolo = document.getElementById('boton-dificultad-solo');
 
-  if (contenedorTablero.dataset.cooperativo !== undefined) {
-    // Cooperativo: tras las reglas se juega directamente, sin elegir modo.
-    document.addEventListener('instrucciones-cerradas', () => {
-      contenedorTablero.hidden = false;
-    });
-  } else {
-    const botonCambiarNombres = document.getElementById('modal-jugadores-abrir')!;
-    const botonPorInternet = document.getElementById('boton-jugar-por-internet')!;
-    const botonJugarSolo = document.getElementById('boton-jugar-solo');
-    const botonDificultadSolo = document.getElementById('boton-dificultad-solo');
-
-    function actualizarEtiquetaDificultad(dificultad: Dificultad): void {
-      if (!botonDificultadSolo) return;
-      const info = DIFICULTAD_INFO[dificultad];
-      botonDificultadSolo.textContent = `🤖 ${info.texto}`;
-    }
-
-    document.addEventListener('modo-elegido-local', () => {
-      contenedorTablero.hidden = false;
-      botonCambiarNombres.hidden = false;
-      // Solo tiene sentido en modo local: ya en remoto no hay a dónde cambiar.
-      botonPorInternet.hidden = false;
-      if (botonJugarSolo) botonJugarSolo.hidden = false;
-      if (botonDificultadSolo) botonDificultadSolo.hidden = true;
-    });
-
-    document.addEventListener('modo-elegido-solo', (evento => {
-      contenedorTablero.hidden = false;
-      botonCambiarNombres.hidden = true;
-      botonPorInternet.hidden = true;
-      if (botonJugarSolo) botonJugarSolo.hidden = true;
-      if (botonDificultadSolo) {
-        const nivel = (evento as CustomEvent<{ dificultad?: unknown }>).detail?.dificultad;
-        actualizarEtiquetaDificultad(esDificultad(nivel) ? nivel : 'facil');
-        botonDificultadSolo.hidden = false;
-      }
-    }) as EventListener);
-
-    document.addEventListener('dificultad-solo-cambiada', (evento => {
-      const nivel = (evento as CustomEvent<{ dificultad?: unknown }>).detail?.dificultad;
-      if (esDificultad(nivel)) actualizarEtiquetaDificultad(nivel);
-    }) as EventListener);
-
-    document.addEventListener('canal-remoto-listo', () => {
-      contenedorTablero.hidden = false;
-      // Ya conectado (venga de elegir "remoto" desde el arranque o del atajo
-      // de mitad de partida en modo local), tocarlo de nuevo abriría un
-      // segundo flujo de sala encima de la conexión activa.
-      botonPorInternet.hidden = true;
-      // Si se llegó aquí desde el atajo de mitad de partida en modo local,
-      // "Cambiar nombres" quedó visible de esa etapa: en remoto ya no aplica
-      // (gameSession ignora ese guardado en cuanto hay asiento asignado), así
-      // que sería un botón visible que no hace nada.
-      botonCambiarNombres.hidden = true;
-      if (botonJugarSolo) botonJugarSolo.hidden = true;
-      if (botonDificultadSolo) botonDificultadSolo.hidden = true;
-    });
+  function actualizarEtiquetaDificultad(dificultad: Dificultad): void {
+    if (!botonDificultadSolo) return;
+    const info = DIFICULTAD_INFO[dificultad];
+    botonDificultadSolo.textContent = `🤖 ${info.texto}`;
   }
+
+  document.addEventListener('modo-elegido-local', () => {
+    contenedorTablero.hidden = false;
+    botonCambiarNombres.hidden = false;
+    // Solo tiene sentido en modo local: ya en remoto no hay a dónde cambiar.
+    botonPorInternet.hidden = false;
+    if (botonJugarSolo) botonJugarSolo.hidden = false;
+    if (botonDificultadSolo) botonDificultadSolo.hidden = true;
+  });
+
+  document.addEventListener('modo-elegido-solo', (evento => {
+    contenedorTablero.hidden = false;
+    botonCambiarNombres.hidden = true;
+    botonPorInternet.hidden = true;
+    if (botonJugarSolo) botonJugarSolo.hidden = true;
+    if (botonDificultadSolo) {
+      const nivel = (evento as CustomEvent<{ dificultad?: unknown }>).detail?.dificultad;
+      actualizarEtiquetaDificultad(esDificultad(nivel) ? nivel : 'facil');
+      botonDificultadSolo.hidden = false;
+    }
+  }) as EventListener);
+
+  document.addEventListener('dificultad-solo-cambiada', (evento => {
+    const nivel = (evento as CustomEvent<{ dificultad?: unknown }>).detail?.dificultad;
+    if (esDificultad(nivel)) actualizarEtiquetaDificultad(nivel);
+  }) as EventListener);
+
+  document.addEventListener('canal-remoto-listo', () => {
+    contenedorTablero.hidden = false;
+    // Ya conectado (venga de elegir "remoto" desde el arranque o del atajo
+    // de mitad de partida en modo local), tocarlo de nuevo abriría un
+    // segundo flujo de sala encima de la conexión activa.
+    botonPorInternet.hidden = true;
+    // Si se llegó aquí desde el atajo de mitad de partida en modo local,
+    // "Cambiar nombres" quedó visible de esa etapa: en remoto ya no aplica
+    // (gameSession ignora ese guardado en cuanto hay asiento asignado), así
+    // que sería un botón visible que no hace nada.
+    botonCambiarNombres.hidden = true;
+    if (botonJugarSolo) botonJugarSolo.hidden = true;
+    if (botonDificultadSolo) botonDificultadSolo.hidden = true;
+  });
 </script>

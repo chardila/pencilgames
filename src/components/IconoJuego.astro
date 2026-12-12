@@ -68,23 +68,6 @@ const cuadricula = (x0: number, y0: number, paso: number, n: number) => {
 };
 
 const ICONOS: Record<string, string> = {
-  lenadores:
-    `<rect x="19" y="6" width="10" height="36"/>` +
-    `<path d="M19 16L9 11M29 26L39 21" stroke-width="2"/>` +
-    `<ellipse cx="8" cy="10.5" rx="3.5" ry="3" fill="${AC}" fill-opacity=".55"/>` +
-    `<ellipse cx="40" cy="20.5" rx="3.5" ry="3" fill="${AC}" fill-opacity=".55"/>` +
-    punto(8, 40, P1, 4) + punto(40, 40, P2, 4),
-  'torre-a-dos':
-    `<path d="M24 4V13" stroke-width="1.8"/>` +
-    `<rect x="17" y="13" width="14" height="8" fill="${AC}" fill-opacity=".55"/>` +
-    `<rect x="12" y="38" width="24" height="7" stroke="${P1}"/>` +
-    `<rect x="15" y="30" width="18" height="8" stroke="${P2}"/>` +
-    `<rect x="18" y="22" width="12" height="8" stroke="${P1}"/>`,
-  'globo-al-aire':
-    `<ellipse cx="24" cy="18" rx="10" ry="12" fill="${AC}" fill-opacity=".55"/>` +
-    `<path d="M22 30L26 30L24 33Z" fill="currentColor"/>` +
-    `<path d="M24 33C20 37 28 40 24 44" stroke-width="1.8"/>` +
-    punto(8, 40, P1, 4) + punto(40, 40, P2, 4),
   'agujero-negro':
     `<circle cx="24" cy="24" r="13" stroke-dasharray="3 4.5"/>` +
     `<circle cx="24" cy="24" r="6.5" fill="currentColor"/>` +
