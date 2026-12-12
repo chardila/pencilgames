@@ -290,3 +290,43 @@ describe('iniciarSesionSimultanea', () => {
     expect(liberarWakeLock).toHaveBeenCalled();
   });
 });
+
+describe('contexto de pantalla', () => {
+  function montarConContexto(contexto?: () => { aspecto: number }) {
+    const doc = Object.assign(new EventTarget(), { hidden: false });
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal('localStorage', new MemoryStorage() as unknown as Storage);
+    const llamadas: unknown[][] = [];
+    const motor: MotorSimultaneo<EstadoFalso> = {
+      ...motorFalso,
+      crear: (...args: unknown[]) => {
+        llamadas.push(args);
+        return { pasos: 0, toques: 0, entradasRecibidas: [] };
+      },
+    };
+    const sesion = iniciarSesionSimultanea<EstadoFalso>({
+      slug: 'prueba',
+      motor,
+      zonasEl: crearZonasEl(),
+      pintar: vi.fn(),
+      contexto,
+      fabricaBucle: crearBucleFalso().fabrica,
+    });
+    return { sesion, llamadas };
+  }
+
+  it('crear recibe el contexto al iniciar y lo relee tras reiniciar', () => {
+    let aspecto = 1.5;
+    const { sesion, llamadas } = montarConContexto(() => ({ aspecto }));
+    expect(llamadas[0][1]).toEqual({ aspecto: 1.5 });
+    aspecto = 1.2;
+    sesion.reiniciar();
+    expect(llamadas[1][1]).toEqual({ aspecto: 1.2 });
+  });
+
+  it('sin config.contexto, crear recibe undefined como segundo argumento', () => {
+    const { llamadas } = montarConContexto();
+    expect(llamadas[0][1]).toBeUndefined();
+  });
+});

@@ -10,8 +10,14 @@ import { enlazarZonas, type EntradaZona } from './zonas';
 
 export type { EntradaZona } from './zonas';
 
+/** Datos de pantalla que algunos motores usan al crear el mundo. */
+export interface ContextoJuego {
+  /** ancho / alto de la zona de juego */
+  aspecto: number;
+}
+
 export interface MotorSimultaneo<E> {
-  crear(semilla: number): E;
+  crear(semilla: number, contexto?: ContextoJuego): E;
   /** Puro: no muta `e`. */
   paso(e: E, dtMs: number, entradas: readonly EntradaZona[]): E;
   terminado(e: E): boolean;
@@ -28,6 +34,7 @@ export interface ConfigSesionSimultanea<E> {
   alCambiarFase?(fase: Fase): void;
   alTerminar?(r: { puntaje: number; record: number; esNuevo: boolean }): void;
   semilla?: () => number;
+  contexto?: () => ContextoJuego;
   fabricaBucle?: typeof crearBucle;
 }
 
@@ -42,7 +49,7 @@ export function iniciarSesionSimultanea<E>(config: ConfigSesionSimultanea<E>): S
   const { slug, motor, zonasEl } = config;
   const semilla = config.semilla ?? (() => Date.now());
 
-  let estado = motor.crear(semilla());
+  let estado = motor.crear(semilla(), config.contexto?.());
   let fase: Fase = 'inicio';
   let record = obtenerRecord(slug);
   let pendientes: EntradaZona[] = [];
@@ -124,7 +131,7 @@ export function iniciarSesionSimultanea<E>(config: ConfigSesionSimultanea<E>): S
     bucle.pausar();
     enlace.limpiarPunteros();
     void liberarWakeLock();
-    estado = motor.crear(semilla());
+    estado = motor.crear(semilla(), config.contexto?.());
     pendientes = [];
     record = obtenerRecord(slug);
     cambiarFase('inicio');

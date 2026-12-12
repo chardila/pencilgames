@@ -75,6 +75,7 @@ export function montarTableroCooperativo<E>(config: ConfigTableroCooperativo<E>)
   let geo: Geometria = { ancho: 0, alto: 0 };
   let ultimo: { e: E } | null = null;
   let puntajePrevio = 0;
+  let aspectoUsado = 1.6;
   let temporizadorBoton: ReturnType<typeof setTimeout> | null = null;
 
   function repintar(): void {
@@ -87,6 +88,10 @@ export function montarTableroCooperativo<E>(config: ConfigTableroCooperativo<E>)
     slug: config.slug,
     motor: config.motor,
     zonasEl: zonas,
+    contexto: () => {
+      aspectoUsado = geo.alto > 0 ? geo.ancho / geo.alto : 1.6;
+      return { aspecto: aspectoUsado };
+    },
     pintar(e, info) {
       ultimo = { e };
       const puntaje = config.motor.puntaje(e);
@@ -144,6 +149,10 @@ export function montarTableroCooperativo<E>(config: ConfigTableroCooperativo<E>)
     geo = { ancho: r.width, alto: r.height };
     // Girar la tableta a mitad de partida: pausa (solo actúa estando en juego).
     if (habiaTamano) sesion.pausar();
+    // En «inicio» el mundo se recrea con el aspecto real (solo si cambió, para
+    // no reiniciar sin motivo a los motores que ignoran el contexto).
+    const aspecto = geo.ancho / geo.alto;
+    if (sesion.fase() === 'inicio' && Math.abs(aspecto - aspectoUsado) > 0.01) sesion.reiniciar();
     repintar();
   }).observe(zonas);
 
