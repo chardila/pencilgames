@@ -60,6 +60,8 @@ export interface EstadoTorre {
   cajaFallida: number | null;
   msDerrumbe: number;
   tiempoMs: number;
+  /** ms desde la última vez que se soltó una caja (para animar al niño 2). */
+  msDesdeSuelta: number;
 }
 
 const recortar = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n));
@@ -95,6 +97,7 @@ export const motorTorre: MotorSimultaneo<EstadoTorre> = {
       cajaFallida: null,
       msDerrumbe: 0,
       tiempoMs: 0,
+      msDesdeSuelta: 1e9,
     };
   },
 
@@ -104,11 +107,14 @@ export const motorTorre: MotorSimultaneo<EstadoTorre> = {
     }
     const dt = dtMs / 1000;
     let { gruaX, sujeta, caja } = e;
+    let soltada = false;
+    let reagarre = false;
 
     for (const entrada of entradas) {
       if (entrada.zona === 1) {
         if (entrada.tipo === 'abajo') {
           sujeta = true;
+          reagarre = true;
           gruaX = entrada.x;
         } else if (entrada.tipo === 'mueve') {
           if (sujeta) gruaX = entrada.x;
@@ -117,13 +123,20 @@ export const motorTorre: MotorSimultaneo<EstadoTorre> = {
         }
       } else if (entrada.tipo === 'abajo' && caja === null) {
         caja = { x: posicionColgada({ ...e, gruaX }), h: ALTURA_CAIDA, vh: 0 };
+        soltada = true;
       }
     }
+    // Soltar una caja suelta el agarre: hay que volver a guiar la siguiente
+    // (salvo un agarre nuevo en este mismo paso).
+    if (soltada && !reagarre) sujeta = false;
 
     const fase = e.fase + velocidad(e.piso.length) * dt;
-    const balanceo = sujeta
-      ? e.balanceo * Math.exp(-AMORTIGUACION * dt)
-      : e.balanceo + (1 - e.balanceo) * (1 - Math.exp(-RECUPERACION * dt));
+    // Solo se calma con la caja colgada: retocar mientras cae otra no la deja quieta.
+    const balanceo = soltada
+      ? 1
+      : sujeta && e.caja === null
+        ? e.balanceo * Math.exp(-AMORTIGUACION * dt)
+        : e.balanceo + (1 - e.balanceo) * (1 - Math.exp(-RECUPERACION * dt));
 
     let piso = e.piso;
     let oscilacion = e.oscilacion;
@@ -165,6 +178,7 @@ export const motorTorre: MotorSimultaneo<EstadoTorre> = {
       cajaFallida,
       msDerrumbe: 0,
       tiempoMs: e.tiempoMs + dtMs,
+      msDesdeSuelta: soltada ? 0 : e.msDesdeSuelta + dtMs,
     };
   },
 

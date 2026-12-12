@@ -4,6 +4,7 @@ import {
   ATURDIMIENTO_MS,
   DURACION_MS,
   ENFRIAMIENTO_MS,
+  MS_TROZO,
   motorLenadores,
   type EstadoLenadores,
   type Rama,
@@ -95,6 +96,52 @@ describe('motorLenadores', () => {
     for (let t = 0; t < ENFRIAMIENTO_MS; t += DT) e = motorLenadores.paso(e, DT, []);
     e = motorLenadores.paso(e, DT, [golpe(1)]);
     expect(e.trozos).toBe(2);
+  });
+
+  it('un golpe efectivo pone golpeMs en 0 y crea el trozo volador de ese leñador', () => {
+    const antes = con([null]);
+    const e = motorLenadores.paso(antes, DT, [golpe(1)]);
+    expect(e.golpeMs[0]).toBe(0);
+    expect(e.golpeMs[1]).toBeGreaterThan(1e8);
+    expect(e.trozoFx[0]).toEqual({ rama: antes.segmentos[0], edadMs: 0 });
+    expect(e.trozoFx[1]).toBeNull();
+  });
+
+  it('el trozo volador lleva la rama del segmento cortado', () => {
+    const e = motorLenadores.paso(con(['der']), DT, [golpe(1)]);
+    expect(e.trozoFx[0]?.rama).toBe('der');
+  });
+
+  it('dos cortes en el mismo paso conservan los dos trozos voladores', () => {
+    const e = motorLenadores.paso(con([null, null]), DT, [golpe(1), golpe(2)]);
+    expect(e.trozoFx[0]).not.toBeNull();
+    expect(e.trozoFx[1]).not.toBeNull();
+  });
+
+  it('los golpes bloqueados no reinician golpeMs ni crean trozo', () => {
+    // El golpe que provoca el tropiezo
+    const tropiezo = motorLenadores.paso(con(['izq']), DT, [golpe(1)]);
+    expect(tropiezo.golpeMs[0]).toBeGreaterThan(1e8);
+    expect(tropiezo.trozoFx[0]).toBeNull();
+    // Un golpe durante el aturdimiento
+    const aturdido = motorLenadores.paso({ ...con([null, null]), aturdidoMs: [500, 0] }, DT, [golpe(1)]);
+    expect(aturdido.golpeMs[0]).toBeGreaterThan(1e8);
+    expect(aturdido.trozoFx[0]).toBeNull();
+    // Un golpe durante el enfriamiento
+    let e = motorLenadores.paso(con([null, null, null]), DT, [golpe(1)]);
+    const g = e.golpeMs[0];
+    e = motorLenadores.paso(e, DT, [golpe(1)]);
+    expect(e.golpeMs[0]).toBe(g + DT);
+    expect(e.trozos).toBe(1);
+  });
+
+  it('golpeMs crece cada paso y el trozo volador desaparece tras MS_TROZO', () => {
+    let e = motorLenadores.paso(con([null]), DT, [golpe(1)]);
+    e = motorLenadores.paso(e, DT, []);
+    expect(e.golpeMs[0]).toBe(DT);
+    expect(e.trozoFx[0]?.edadMs).toBe(DT);
+    for (let t = 0; t < MS_TROZO; t += DT) e = motorLenadores.paso(e, DT, []);
+    expect(e.trozoFx[0]).toBeNull();
   });
 
   it('el tiempo baja con dt y la partida termina al llegar a 0, sin derrota', () => {
