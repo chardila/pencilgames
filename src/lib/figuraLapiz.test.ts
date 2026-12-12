@@ -128,8 +128,14 @@ describe('acciones', () => {
     expect(sinNaN(calcularPose(base, 0, { tipo: 'tira', esfuerzo: 7 }))).toBe(true);
   });
 
-  it('sin acción la pose es la de siempre', () => {
-    expect(calcularPose(base, 0.3, undefined)).toEqual(calcularPose(base, 0.3));
+  it('progresos y esfuerzos NaN o infinitos no dan NaN (también en el hacha)', () => {
+    for (const v of [NaN, Infinity, -Infinity]) {
+      for (const accion of [{ tipo: 'hachazo', progreso: v }, { tipo: 'tropieza', progreso: v }, { tipo: 'tira', esfuerzo: v }] as const) {
+        const p = calcularPose(base, 0, accion);
+        expect(sinNaN(p)).toBe(true);
+        if (p.hacha) expect([p.hacha.mango, p.hacha.filo].every(q => Number.isFinite(q.x) && Number.isFinite(q.y))).toBe(true);
+      }
+    }
   });
 });
 

@@ -6,12 +6,13 @@ import type { Colores, Geometria } from '../../lib/tableroCooperativo';
 import {
   ATURDIMIENTO_MS,
   DURACION_MS,
-  ENFRIAMIENTO_MS,
   MS_TROZO,
   type EstadoLenadores,
 } from './engine';
 
 const SEGMENTOS_VISIBLES = 8;
+/** Lo que dura el hachazo en pantalla; arranca cerca del impacto para que coincida con el corte. */
+const MS_HACHAZO = 280;
 
 export function dibujarLenadores(
   ctx: CanvasRenderingContext2D,
@@ -82,7 +83,7 @@ export function dibujarLenadores(
   // Un leñador por lado, mirando al tronco. Parado sostiene el hacha; al golpear la
   // balancea (y se lanza un poco hacia el tronco); con una rama tropieza y ve estrellitas.
   const alto = Math.min(g.alto * 0.3, g.ancho * 0.28);
-  const separacion = tw * 1.6 + alto * 0.25;
+  const separacion = tw * 1.5 + alto * 0.25;
   const figura = (lado: 1 | 2): void => {
     const i = lado - 1;
     const haciaTronco = lado === 1 ? 1 : -1;
@@ -92,8 +93,8 @@ export function dibujarLenadores(
     let avance = 0;
     if (aturdidoMs > 0) {
       accion = { tipo: 'tropieza', progreso: 1 - aturdidoMs / ATURDIMIENTO_MS };
-    } else if (golpeMs < ENFRIAMIENTO_MS) {
-      const p = golpeMs / ENFRIAMIENTO_MS;
+    } else if (golpeMs < MS_HACHAZO) {
+      const p = 0.4 + (0.6 * golpeMs) / MS_HACHAZO;
       accion = { tipo: 'hachazo', progreso: p };
       avance = Math.sin(Math.PI * p) * alto * 0.15;
     }

@@ -115,7 +115,11 @@ export function dibujarTorre(
   const alto = Math.min(g.alto * 0.2, g.ancho * 0.25);
   const parado = { enSuelo: true, vx: 0, vy: 0, aplastado: 0, tGolpeMs: 1e9 } as const;
   const esfuerzo = e.sujeta ? 1 - e.balanceo : 0;
-  dibujarFigura(ctx, calcularPose({ ...parado, mira: 1 }, 0, { tipo: 'tira', esfuerzo }), {
+  dibujarFigura(ctx, calcularPose(
+      { ...parado, mira: 1 },
+      0,
+      e.sujeta ? { tipo: 'tira', esfuerzo: Math.max(0.3, esfuerzo) } : undefined
+    ), {
     x: g.ancho * 0.12,
     y: base,
     escala: alto,
