@@ -1,6 +1,7 @@
 // Pintado de Torre a dos en canvas: grúa, caja colgada, caja cayendo, torre
 // (con la cámara fija en su cima) y un monigote por niño.
-import { configurarTrazo, lineaCentral, monigote, sueloLapiz } from '../../lib/dibujoLapiz';
+import { configurarTrazo, lineaCentral, sueloLapiz } from '../../lib/dibujoLapiz';
+import { calcularPose, dibujarFigura } from '../../lib/figuraLapiz';
 import type { Colores, Geometria } from '../../lib/tableroCooperativo';
 import {
   ALTURA_CAIDA,
@@ -11,6 +12,7 @@ import {
   type EstadoTorre,
 } from './engine';
 
+const MS_SALTO = 500; // lo que dura el salto del niño 2 al soltar la caja
 const CIMA = 0.72; // posición vertical fija de la cima de la torre (fracción del alto)
 
 function caja(
@@ -107,9 +109,35 @@ export function dibujarTorre(
     }
   }
 
-  // Un monigote por niño, abajo: el 1 levanta los brazos al sujetar la caja, el 2 cuando la suelta.
+  // Un monigote por niño, abajo: el 1 aguanta la cuerda con esfuerzo mientras sujeta
+  // la caja; el 2 salta al soltarla.
   const base = g.alto - 6;
   const alto = Math.min(g.alto * 0.2, g.ancho * 0.25);
-  monigote(ctx, { x: g.ancho * 0.12, sueloY: base, alto, color: c.jugador1, brazos: e.sujeta ? 'arriba' : 'abajo' });
-  monigote(ctx, { x: g.ancho * 0.88, sueloY: base, alto, color: c.jugador2, brazos: e.caja !== null ? 'arriba' : 'abajo' });
+  const parado = { enSuelo: true, vx: 0, vy: 0, aplastado: 0, tGolpeMs: 1e9 } as const;
+  const esfuerzo = e.sujeta ? 1 - e.balanceo : 0;
+  dibujarFigura(ctx, calcularPose(
+      { ...parado, mira: 1 },
+      0,
+      e.sujeta ? { tipo: 'tira', esfuerzo: Math.max(0.3, esfuerzo) } : undefined
+    ), {
+    x: g.ancho * 0.12,
+    y: base,
+    escala: alto,
+    color: c.jugador1,
+  });
+  const tS = e.msDesdeSuelta / MS_SALTO;
+  const saltando = tS < 1;
+  dibujarFigura(
+    ctx,
+    calcularPose(
+      saltando ? { ...parado, enSuelo: false, vy: tS < 0.5 ? -1 : 1, mira: -1 } : { ...parado, mira: -1 },
+      0
+    ),
+    {
+      x: g.ancho * 0.88,
+      y: base - (saltando ? 4 * tS * (1 - tS) * alto * 0.5 : 0),
+      escala: alto,
+      color: c.jugador2,
+    }
+  );
 }

@@ -1,10 +1,18 @@
 // Pintado de Leñadores en canvas: tronco con ramas, un leñador por lado y un
 // sol que baja para marcar el tiempo (sin números, sin cuenta atrás).
-import { configurarTrazo, lineaCentral, monigote, sueloLapiz } from '../../lib/dibujoLapiz';
+import { configurarTrazo, lineaCentral, sueloLapiz } from '../../lib/dibujoLapiz';
+import { calcularPose, dibujarFigura, type Accion } from '../../lib/figuraLapiz';
 import type { Colores, Geometria } from '../../lib/tableroCooperativo';
-import { DURACION_MS, type EstadoLenadores } from './engine';
+import {
+  ATURDIMIENTO_MS,
+  DURACION_MS,
+  MS_TROZO,
+  type EstadoLenadores,
+} from './engine';
 
 const SEGMENTOS_VISIBLES = 8;
+/** Lo que dura el hachazo en pantalla; arranca cerca del impacto para que coincida con el corte. */
+const MS_HACHAZO = 280;
 
 export function dibujarLenadores(
   ctx: CanvasRenderingContext2D,
@@ -72,21 +80,32 @@ export function dibujarLenadores(
     ctx.restore();
   });
 
-  // Un leñador por lado, mirando al tronco; aturdido levanta los brazos y ve estrellitas.
+  // Un leñador por lado, mirando al tronco. Parado sostiene el hacha; al golpear la
+  // balancea (y se lanza un poco hacia el tronco); con una rama tropieza y ve estrellitas.
   const alto = Math.min(g.alto * 0.3, g.ancho * 0.28);
-  const separacion = tw / 2 + alto * 0.45;
+  const separacion = tw * 1.5 + alto * 0.25;
   const figura = (lado: 1 | 2): void => {
-    const aturdido = e.aturdidoMs[lado - 1]! > 0;
-    const x = lado === 1 ? cx - separacion - tw * 1.2 : cx + separacion + tw * 1.2;
-    monigote(ctx, {
-      x,
-      sueloY,
-      alto,
-      color: lado === 1 ? c.jugador1 : c.jugador2,
-      brazos: aturdido ? 'arriba' : 'adelante',
-      mirando: lado === 1 ? 1 : -1,
-    });
-    if (aturdido) {
+    const i = lado - 1;
+    const haciaTronco = lado === 1 ? 1 : -1;
+    const aturdidoMs = e.aturdidoMs[i]!;
+    const golpeMs = e.golpeMs[i]!;
+    let accion: Accion = { tipo: 'hachazo', progreso: 1 };
+    let avance = 0;
+    if (aturdidoMs > 0) {
+      accion = { tipo: 'tropieza', progreso: 1 - aturdidoMs / ATURDIMIENTO_MS };
+    } else if (golpeMs < MS_HACHAZO) {
+      const p = 0.4 + (0.6 * golpeMs) / MS_HACHAZO;
+      accion = { tipo: 'hachazo', progreso: p };
+      avance = Math.sin(Math.PI * p) * alto * 0.15;
+    }
+    const x = cx + (lado === 1 ? -separacion : separacion) + haciaTronco * avance;
+    const pose = calcularPose(
+      { enSuelo: true, vx: 0, vy: 0, mira: haciaTronco, aplastado: 0, tGolpeMs: 1e9 },
+      0,
+      accion
+    );
+    dibujarFigura(ctx, pose, { x, y: sueloY, escala: alto, color: lado === 1 ? c.jugador1 : c.jugador2 });
+    if (aturdidoMs > 0) {
       ctx.save();
       ctx.font = `${Math.round(alto * 0.3)}px sans-serif`;
       ctx.textAlign = 'center';
@@ -97,4 +116,22 @@ export function dibujarLenadores(
   };
   figura(1);
   figura(2);
+
+  // El trozo recién cortado sale volando por encima del leñador que lo cortó.
+  e.trozoFx.forEach((fx, i) => {
+    if (fx === null) return;
+    const t = Math.min(1, fx.edadMs / MS_TROZO);
+    const hacia = i === 0 ? -1 : 1;
+    ctx.save();
+    ctx.globalAlpha = 1 - t * t;
+    ctx.translate(cx + hacia * t * g.ancho * 0.4, sueloY - sh / 2 - 4 * alto * 1.5 * t * (1 - t));
+    ctx.rotate(hacia * t * 6);
+    configurarTrazo(ctx, c.texto, 3);
+    ctx.fillStyle = c.superficie;
+    ctx.beginPath();
+    ctx.rect(-tw / 2, -sh / 2, tw, sh);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  });
 }

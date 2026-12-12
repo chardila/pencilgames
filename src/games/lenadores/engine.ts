@@ -11,6 +11,8 @@ export const DURACION_MS = 45_000;
 export const ATURDIMIENTO_MS = 1000;
 /** Pausa mínima entre golpes de un mismo leñador: martillar sin mirar no gana. */
 export const ENFRIAMIENTO_MS = 150;
+/** Cuánto dura en pantalla el trozo cortado que sale volando. */
+export const MS_TROZO = 600;
 
 const SEGMENTOS_INICIALES = 10;
 const SEGMENTOS_LIBRES_AL_PRINCIPIO = 2;
@@ -18,6 +20,11 @@ const MAX_RAMAS_SEGUIDAS = 3;
 const PROBABILIDAD_RAMA_POR_LADO = 0.22;
 
 export type Rama = 'izq' | 'der' | null;
+
+export interface TrozoFx {
+  rama: Rama;
+  edadMs: number;
+}
 
 export interface EstadoLenadores {
   /** [0] es el segmento de abajo, el que se corta. Nunca hay ramas en ambos lados de uno. */
@@ -27,6 +34,10 @@ export interface EstadoLenadores {
   /** Por leñador (índice 0 = zona 1 = izquierdo). */
   aturdidoMs: [number, number];
   enfriamientoMs: [number, number];
+  /** ms desde el último golpe efectivo de cada leñador (para animar el hachazo). */
+  golpeMs: [number, number];
+  /** Último trozo que cortó cada leñador, mientras sale volando. */
+  trozoFx: [TrozoFx | null, TrozoFx | null];
   semilla: number;
   /** Segmentos generados hasta ahora: cada uno sale de (semilla, contador), sin estado oculto. */
   generados: number;
@@ -40,6 +51,12 @@ function siguienteSegmento(actuales: readonly Rama[], semilla: number, k: number
   if (r < PROBABILIDAD_RAMA_POR_LADO) return 'izq';
   if (r < PROBABILIDAD_RAMA_POR_LADO * 2) return 'der';
   return null;
+}
+
+function avanzarTrozo(t: TrozoFx | null, dtMs: number): TrozoFx | null {
+  if (t === null) return null;
+  const edadMs = t.edadMs + dtMs;
+  return edadMs >= MS_TROZO ? null : { ...t, edadMs };
 }
 
 export const motorLenadores: MotorSimultaneo<EstadoLenadores> = {
@@ -56,6 +73,8 @@ export const motorLenadores: MotorSimultaneo<EstadoLenadores> = {
       tiempoRestanteMs: DURACION_MS,
       aturdidoMs: [0, 0],
       enfriamientoMs: [0, 0],
+      golpeMs: [1e9, 1e9],
+      trozoFx: [null, null],
       semilla,
       generados: SEGMENTOS_INICIALES,
     };
@@ -72,6 +91,8 @@ export const motorLenadores: MotorSimultaneo<EstadoLenadores> = {
       Math.max(0, e.enfriamientoMs[0] - dtMs),
       Math.max(0, e.enfriamientoMs[1] - dtMs),
     ];
+    const golpeMs: [number, number] = [e.golpeMs[0] + dtMs, e.golpeMs[1] + dtMs];
+    const trozoFx: [TrozoFx | null, TrozoFx | null] = [avanzarTrozo(e.trozoFx[0], dtMs), avanzarTrozo(e.trozoFx[1], dtMs)];
     let segmentos = e.segmentos;
     let generados = e.generados;
     let trozos = e.trozos;
@@ -87,6 +108,8 @@ export const motorLenadores: MotorSimultaneo<EstadoLenadores> = {
         if (!reveladaEnEstePaso) aturdidoMs[i] = ATURDIMIENTO_MS;
         continue;
       }
+      trozoFx[i] = { rama: segmentos[0] ?? null, edadMs: 0 };
+      golpeMs[i] = 0;
       const resto = segmentos.slice(1);
       segmentos = [...resto, siguienteSegmento(resto, e.semilla, generados)];
       generados += 1;
@@ -101,6 +124,8 @@ export const motorLenadores: MotorSimultaneo<EstadoLenadores> = {
       tiempoRestanteMs: Math.max(0, e.tiempoRestanteMs - dtMs),
       aturdidoMs,
       enfriamientoMs,
+      golpeMs,
+      trozoFx,
       semilla: e.semilla,
       generados,
     };

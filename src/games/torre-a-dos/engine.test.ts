@@ -148,6 +148,90 @@ describe('motorTorre', () => {
     }
   });
 
+  it('soltar la caja suelta el agarre del niño 1 y la siguiente se balancea de nuevo', () => {
+    let e = motorTorre.paso(listo(0.5), DT, [abajo1(0.5)]);
+    expect(e.sujeta).toBe(true);
+    e = motorTorre.paso(e, DT, [suelta]);
+    expect(e.sujeta).toBe(false);
+    expect(e.balanceo).toBe(1);
+    expect(e.caja).not.toBeNull();
+    expect(e.msDesdeSuelta).toBeLessThanOrEqual(DT);
+    while (e.caja !== null && !e.derrumbada) e = motorTorre.paso(e, DT, [mueve1(0.1)]);
+    const x = e.gruaX;
+    e = motorTorre.paso(e, DT, [mueve1(0.1)]);
+    expect(e.gruaX).toBe(x);
+    expect(e.balanceo).toBeGreaterThanOrEqual(0.99);
+  });
+
+  it('un agarre en el mismo paso que la suelta sobrevive, en cualquier orden', () => {
+    for (const entradas of [[abajo1(0.5), suelta], [suelta, abajo1(0.5)]]) {
+      const e = motorTorre.paso(listo(0.5), DT, entradas);
+      expect(e.sujeta).toBe(true);
+      expect(e.caja).not.toBeNull();
+    }
+  });
+
+  it('soltar sin haber agarrado nunca no da NaN', () => {
+    const e = motorTorre.paso(motorTorre.crear(1), DT, [suelta]);
+    expect(e.caja).not.toBeNull();
+    expect(Number.isFinite(e.caja!.x)).toBe(true);
+  });
+
+  it('el balanceo no se amortigua mientras cae una caja', () => {
+    let e = motorTorre.paso(listo(0.5), DT, [abajo1(0.5), suelta]);
+    expect(e.sujeta).toBe(true);
+    e = { ...e, balanceo: 1 };
+    for (let i = 0; i < 10 && e.caja !== null; i++) e = motorTorre.paso(e, DT, []);
+    expect(e.caja).not.toBeNull();
+    expect(e.balanceo).toBeCloseTo(1, 5);
+  });
+
+  it('msDesdeSuelta crece con el tiempo y no cambia con la torre derrumbada', () => {
+    let e = motorTorre.paso(listo(0.5), DT, [suelta]);
+    const a = e.msDesdeSuelta;
+    e = motorTorre.paso(e, DT, []);
+    expect(e.msDesdeSuelta).toBe(a + DT);
+    const caida = soltarYAterrizar(listo(0.5, [0.2]));
+    expect(motorTorre.paso(caida, DT, []).msDesdeSuelta).toBe(caida.msDesdeSuelta);
+  });
+
+  describe('tocar y soltar sin guiar', () => {
+    /** El niño 1 retoca el centro al aterrizar y el 2 suelta enseguida. `trampa` anula el balanceo. */
+    function jugarRetocando(semilla: number, trampa: boolean): EstadoTorre {
+      let e = motorTorre.crear(semilla);
+      let fase: 'agarra' | 'suelta' | 'espera' = 'agarra';
+      for (let i = 0; i < 20_000 && !e.derrumbada && e.piso.length < 15; i++) {
+        let entradas: EntradaZona[] = [];
+        if (e.caja === null && fase === 'agarra') {
+          entradas = [abajo1(0.5)];
+          fase = 'suelta';
+        } else if (e.caja === null && fase === 'suelta') {
+          if (trampa) e = { ...e, balanceo: 0 };
+          entradas = [suelta];
+          fase = 'espera';
+        } else if (e.caja === null) {
+          fase = 'agarra';
+        }
+        e = motorTorre.paso(e, DT, entradas);
+      }
+      return e;
+    }
+
+    it('retocar el centro y soltar a la vez derriba la torre pronto', () => {
+      for (let semilla = 1; semilla <= 5; semilla++) {
+        const e = jugarRetocando(semilla, false);
+        expect(e.derrumbada, `semilla ${semilla}`).toBe(true);
+        expect(e.piso.length, `semilla ${semilla}`).toBeLessThan(15);
+      }
+    });
+
+    it('control: sin balanceo (el motor sin el arreglo) la misma estrategia apila sin parar', () => {
+      for (let semilla = 1; semilla <= 5; semilla++) {
+        expect(jugarRetocando(semilla, true).piso.length, `semilla ${semilla}`).toBeGreaterThanOrEqual(15);
+      }
+    });
+  });
+
   it('la caja colgada nunca se sale de la pantalla', () => {
     let e = motorTorre.crear(3);
     for (let i = 0; i < 2000; i++) {
