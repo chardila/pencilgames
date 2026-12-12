@@ -99,6 +99,11 @@ export function enlazarZonas(
   };
 
   const alMenuContextual = (ev: Event): void => ev.preventDefault();
+  // Tocar muy rápido no debe hacer zoom de página (doble toque o gestos en iOS/Android):
+  // los punteros ya llevan toda la entrada, así que se cancela el gesto del navegador.
+  const cancelar = (ev: Event): void => {
+    if (ev.cancelable) ev.preventDefault();
+  };
 
   const oyentes: Array<[string, (ev: Event) => void]> = [
     ['pointerdown', alBajar],
@@ -107,8 +112,13 @@ export function enlazarZonas(
     ['pointercancel', alLevantar],
     ['lostpointercapture', alLevantar],
     ['contextmenu', alMenuContextual],
+    ['touchstart', cancelar],
+    ['touchend', cancelar],
+    ['dblclick', cancelar],
+    ['gesturestart', cancelar],
   ];
-  for (const [tipo, fn] of oyentes) el.addEventListener(tipo, fn);
+  // `passive: false`: sin eso el navegador ignora el preventDefault de los eventos táctiles.
+  for (const [tipo, fn] of oyentes) el.addEventListener(tipo, fn, { passive: false });
 
   return {
     desenlazar() {

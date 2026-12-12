@@ -175,3 +175,24 @@ describe('enlazarZonas', () => {
     expect(entradas).toEqual([]);
   });
 });
+
+describe('sin zoom de página al tocar rápido', () => {
+  it('cancela el doble toque, el zoom por gestos y el clic emulado dentro de las zonas', () => {
+    const el = crearEl();
+    enlazarZonas(el, () => {});
+    for (const tipo of ['touchstart', 'touchend', 'dblclick', 'gesturestart']) {
+      const ev = new Event(tipo, { cancelable: true });
+      el.dispatchEvent(ev);
+      expect(ev.defaultPrevented, tipo).toBe(true);
+    }
+  });
+
+  it('al desenlazar deja de cancelar esos eventos', () => {
+    const el = crearEl();
+    const z = enlazarZonas(el, () => {});
+    z.desenlazar();
+    const ev = new Event('touchstart', { cancelable: true });
+    el.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(false);
+  });
+});
