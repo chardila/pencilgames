@@ -37,6 +37,7 @@ import WildCatsBoard from '../../games/wild-cats/Board.astro';
 import YBoard from '../../games/y/Board.astro';
 import GloboAlAireBoard from '../../games/globo-al-aire/Board.astro';
 import TorreADosBoard from '../../games/torre-a-dos/Board.astro';
+import LenadoresBoard from '../../games/lenadores/Board.astro';
 
 const BOARDS = {
   'tres-en-raya': TresEnRayaBoard,
@@ -68,6 +69,7 @@ const BOARDS = {
   'orden-y-caos': OrdenCaosBoard,
   'globo-al-aire': GloboAlAireBoard,
   'torre-a-dos': TorreADosBoard,
+  lenadores: LenadoresBoard,
 } as const;
 
 export async function getStaticPaths() {

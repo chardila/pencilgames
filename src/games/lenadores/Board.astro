@@ -1,0 +1,20 @@
+---
+import TableroCooperativo from '../../components/TableroCooperativo.astro';
+---
+
+<TableroCooperativo
+  etiquetaZona1="Mitad izquierda: toca para dar un hachazo"
+  etiquetaZona2="Mitad derecha: toca para dar un hachazo"
+/>
+
+<script>
+  import { montarTableroCooperativo } from '../../lib/tableroCooperativo';
+  import { dibujarLenadores } from './dibujo';
+  import { motorLenadores } from './engine';
+
+  montarTableroCooperativo({
+    slug: 'lenadores',
+    motor: motorLenadores,
+    dibujar: dibujarLenadores,
+  });
+</script>

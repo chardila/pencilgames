@@ -66,6 +66,14 @@ const ESPECIFICOS: Record<string, Adaptador> = {
     },
     huella: huellaCooperativa,
   },
+  // Leñadores: cada niño da un hachazo en su mitad.
+  lenadores: {
+    async jugar(page) {
+      await page.locator('#zona-1').click();
+      await page.locator('#zona-2').click();
+    },
+    huella: huellaCooperativa,
+  },
   'globo-al-aire': {
     async jugar(page) {
       await page.locator('#zona-1').click();
