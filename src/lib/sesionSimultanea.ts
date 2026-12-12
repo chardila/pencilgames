@@ -103,8 +103,11 @@ export function iniciarSesionSimultanea<E>(config: ConfigSesionSimultanea<E>): S
   function pausar(): void {
     if (fase !== 'jugando') return;
     bucle.pausar();
-    enlace.limpiarPunteros();
-    pendientes = [];
+    // El `pointerup` de un dedo apoyado nunca llegará al motor (se descarta el
+    // seguimiento): se le avisa como levantado en cuanto se reanude.
+    pendientes = enlace
+      .limpiarPunteros()
+      .map(zona => ({ zona, tipo: 'arriba' as const, x: 0.5, y: 0.5 }));
     void liberarWakeLock();
     cambiarFase('pausa');
     pintar();

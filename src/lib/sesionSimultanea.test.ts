@@ -217,6 +217,17 @@ describe('iniciarSesionSimultanea', () => {
     expect(ultimoEstado().toques).toBe(1);
   });
 
+  it('un dedo sujeto durante una pausa se avisa al motor como levantado al reanudar', () => {
+    const { sesion, bucle, zonasEl, ultimoEstado } = montar();
+    tocar(zonasEl, 1); // niño 1 apoya el dedo y lo mantiene
+    bucle.avanzar();
+    sesion.pausar(); // la pausa descarta el seguimiento: el pointerup real nunca llegará
+    tocar(zonasEl, 2); // el niño 2 reanuda
+    expect(sesion.fase()).toBe('jugando');
+    bucle.avanzar();
+    expect(ultimoEstado().entradasRecibidas.some(x => x.zona === 1 && x.tipo === 'arriba')).toBe(true);
+  });
+
   it('al terminar llama alTerminar una sola vez y guarda el récord', () => {
     const { sesion, bucle, zonasEl, alTerminar } = montar();
     for (let i = 0; i < 3; i++) tocar(zonasEl, 1);

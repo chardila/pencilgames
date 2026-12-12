@@ -30,8 +30,11 @@ export function normalizarEnZona(
 
 export interface EnlaceZonas {
   desenlazar(): void;
-  /** Olvida los dedos activos (p. ej. al pausar: el `pointerup` nunca llega). */
-  limpiarPunteros(): void;
+  /**
+   * Olvida los dedos activos (p. ej. al pausar: el `pointerup` nunca llega) y
+   * devuelve las zonas que tenían alguno apoyado, sin repetir.
+   */
+  limpiarPunteros(): Zona[];
 }
 
 interface EventoPuntero extends Event {
@@ -88,6 +91,10 @@ export function enlazarZonas(
     const zona = zonaDePuntero.get(e.pointerId);
     if (zona === undefined) return;
     zonaDePuntero.delete(e.pointerId);
+    // Con varios dedos (o una palma) en la misma zona, la zona sigue «apoyada»
+    // hasta que se levanta el último: así el primero en soltarse no suelta el
+    // control mientras otro dedo sigue en la pantalla.
+    for (const otra of zonaDePuntero.values()) if (otra === zona) return;
     emitir(zona, 'arriba', e);
   };
 
@@ -109,7 +116,9 @@ export function enlazarZonas(
       zonaDePuntero.clear();
     },
     limpiarPunteros() {
+      const zonas = [...new Set(zonaDePuntero.values())];
       zonaDePuntero.clear();
+      return zonas;
     },
   };
 }

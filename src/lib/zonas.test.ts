@@ -141,6 +141,33 @@ describe('enlazarZonas', () => {
     expect(entradas).toHaveLength(1);
   });
 
+  it('con dos dedos en la misma zona, solo se emite arriba cuando se levanta el último', () => {
+    const { el, entradas } = montar();
+    el.dispatchEvent(evento('pointerdown', { pointerId: 1, clientX: 100 }));
+    el.dispatchEvent(evento('pointerdown', { pointerId: 2, clientX: 200 }));
+    el.dispatchEvent(evento('pointerup', { pointerId: 1 }));
+    expect(entradas.filter(e => e.tipo === 'arriba')).toEqual([]);
+    el.dispatchEvent(evento('pointerup', { pointerId: 2 }));
+    expect(entradas.filter(e => e.tipo === 'arriba')).toHaveLength(1);
+  });
+
+  it('un dedo en cada zona: cada zona emite su propio arriba', () => {
+    const { el, entradas } = montar();
+    el.dispatchEvent(evento('pointerdown', { pointerId: 1, clientX: 100 }));
+    el.dispatchEvent(evento('pointerdown', { pointerId: 2, clientX: 900 }));
+    el.dispatchEvent(evento('pointerup', { pointerId: 1 }));
+    el.dispatchEvent(evento('pointerup', { pointerId: 2 }));
+    expect(entradas.filter(e => e.tipo === 'arriba').map(e => e.zona)).toEqual([1, 2]);
+  });
+
+  it('limpiarPunteros devuelve las zonas que tenían un dedo apoyado, sin repetir', () => {
+    const { el, enlace } = montar();
+    el.dispatchEvent(evento('pointerdown', { pointerId: 1, clientX: 100 }));
+    el.dispatchEvent(evento('pointerdown', { pointerId: 2, clientX: 200 }));
+    expect(enlace.limpiarPunteros()).toEqual([1]);
+    expect(enlace.limpiarPunteros()).toEqual([]);
+  });
+
   it('tras desenlazar no se emite nada', () => {
     const { el, entradas, enlace } = montar();
     enlace.desenlazar();
